@@ -14,7 +14,7 @@ Not a marketing theme. No Kitchen Sink. Server-side fetches only — the API key
 
 ## Prerequisites
 
-- Node.js 22.22.3+ (22.x), 24.15.0+ (24.x), or 26+ — same range as Nuxt 4.6. Node 24 is recommended (`.nvmrc`). Node 23 and 25 are not supported.
+- Node.js 22.22.3+ (22.x), 24.15.0+ (24.x), or 26+ — same range as Nuxt 4.7. Node 24 is recommended (`.nvmrc`). Node 23 and 25 are not supported.
 - A running Externa install (fresh installs need no seeded collection)
 
 ## Setup
@@ -58,7 +58,13 @@ Nuxt 4 keeps the Vue app in `app/` and the repo root for everything else:
 | `server/` | Nitro routes and the Externa client. The API key stays here. |
 | `shared/` | Types used by `app/` and `server/`. Import them with `#shared/…`. |
 
-Server routes use h3 v1 (`defineEventHandler`, `getQuery`, `getRouterParam` from `h3`). Nuxt 4.6 / Nitro 2 still ship h3 1.15; do not hoist h3 2 — it breaks `getQuery` (see changelog 1.1.1).
+Server routes use h3 v1 (`defineEventHandler`, `getQuery`, `getRouterParam` from `h3`). Nuxt 4.7 / Nitro 2 still ship h3 1.15; do not hoist h3 2 — it breaks `getQuery` (see changelog 1.1.1).
+
+Nuxt 4.6.4+ behaviour changes this starter adapts to:
+
+- **Production errors** — errors not created with h3 `createError` are hidden in production. `server/utils/externa/client.ts` now throws `createError` so API failures surface with their status code and message instead of a generic error page.
+- **`devServer.allowedHosts`** — set in `nuxt.config.ts` so the dev server is reachable from `localhost` and `externa-nuxt-starter.test` (dev only).
+- **Route rule caching** — route `cache` rules only apply to `GET`/`HEAD` (since Nuxt 4.6.4). This starter uses no cached route rules, so no change is required; do not add `cache` to non-GET routes.
 
 Typed helpers live in `server/utils/externa/` (client, collections, openapi). Shared types in `shared/types/`.
 

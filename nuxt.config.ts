@@ -21,5 +21,11 @@ export default defineNuxtConfig({
       stylistic: false,
     },
   },
+  // Allow the dev server to be reached from hosts other than localhost
+  // (e.g. a local tunnel or Docker). Dev-only; production uses the configured
+  // host. See https://nuxt.com/docs/api/configuration/nuxt-config#devserver
+  devServer: {
+    allowedHosts: ['externa-nuxt-starter.test', 'localhost'],
+  },
   modules: ['@nuxt/eslint'],
 })

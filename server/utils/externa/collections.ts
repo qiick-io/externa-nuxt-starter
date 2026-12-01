@@ -4,7 +4,7 @@ import type {
   CollectionSummary,
   ResolvedCollection,
 } from '#shared/types/externa'
-import { ExternaHttpError, externaConfig, externaFetch } from './client'
+import { externaConfig, externaFetch } from './client'
 
 type ListResponse = {
   data: CollectionItem[]
@@ -52,7 +52,7 @@ export async function collectionReadable(event: H3Event, slug: string): Promise<
     return true
   }
   catch (error) {
-    if (error instanceof ExternaHttpError && (error.status === 404 || error.status === 403)) {
+    if (isHttpError(error) && (error.statusCode === 404 || error.statusCode === 403)) {
       return false
     }
     throw error
@@ -130,8 +130,20 @@ export function itemLabel(item: CollectionItem): string {
 }
 
 /**
+ * Type guard for h3 `createError` failures (and any error carrying a numeric
+ * `statusCode`). Used instead of `instanceof ExternaHttpError` since failures
+ * are now thrown as `createError`.
+ */
+export function isHttpError(error: unknown): error is { statusCode: number } {
+  return (
+    error instanceof Error
+    && typeof (error as { statusCode?: unknown }).statusCode === 'number'
+  )
+}
+
+/**
  * Detect a 404 from the Public CMS API (missing collection or item).
  */
 export function isMissingCollectionError(error: unknown): boolean {
-  return error instanceof ExternaHttpError && error.status === 404
+  return isHttpError(error) && error.statusCode === 404
 }
