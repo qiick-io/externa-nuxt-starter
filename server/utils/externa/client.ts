@@ -5,27 +5,17 @@
  * Lives under `server/` so the API key never reaches the browser bundle.
  */
 
-import type { H3Event } from 'h3'
+import { createError, type H3Event } from 'h3'
 
 /**
- * HTTP failure from the Public CMS API, with status and request path.
+ * Thin server-side HTTP helpers for Externa Public CMS API.
+ *
+ * Auth: optional `Authorization: Bearer ek_…`. Omit the key to use the `public` role.
+ * Lives under `server/` so the API key never reaches the browser bundle.
+ *
+ * Failures are thrown as h3 `createError` so Nuxt surfaces the status code and
+ * message in production (Nuxt 4.6.4+ hides errors not created with `createError`).
  */
-export class ExternaHttpError extends Error {
-  readonly status: number
-  readonly path: string
-
-  /**
-   * @param status - HTTP status code from the response
-   * @param path - Request path relative to the API base URL
-   * @param detail - Short human-readable error detail (never a full framework dump)
-   */
-  constructor(status: number, path: string, detail: string) {
-    super(`Externa ${status} ${path}${detail ? `: ${detail}` : ''}`)
-    this.name = 'ExternaHttpError'
-    this.status = status
-    this.path = path
-  }
-}
 
 /**
  * Prefer short API `message`; never dump framework exception bodies.
@@ -103,7 +93,9 @@ function headers(event: H3Event): HeadersInit {
  * @param event - Nitro event (for runtimeConfig)
  * @param path - Path beginning with `/api/v1/…`, relative to {@link baseUrl}
  * @returns Parsed JSON body as `T`
- * @throws {ExternaHttpError} When the response is not OK
+ * @throws {Error} A h3 `createError` when the response is not OK, so Nuxt
+ * surfaces the status code and message in production (errors not created with
+ * `createError` are hidden in production since Nuxt 4.6.4).
  */
 export async function externaFetch<T>(event: H3Event, path: string): Promise<T> {
   const res = await fetch(`${baseUrl(event)}${path}`, {
@@ -113,7 +105,11 @@ export async function externaFetch<T>(event: H3Event, path: string): Promise<T> 
 
   if (!res.ok) {
     const body = await res.text()
-    throw new ExternaHttpError(res.status, path, shortApiDetail(body, res.status))
+    throw createError({
+      statusCode: res.status,
+      statusMessage: shortApiDetail(body, res.status),
+      fatal: true,
+    })
   }
 
   return res.json() as Promise<T>

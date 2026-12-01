@@ -2,12 +2,12 @@ import { defineEventHandler, getQuery } from 'h3'
 import type { HomePayload } from '#shared/types/payloads'
 import {
   configuredCollectionSlug,
+  isHttpError,
   itemLabel,
   listCollections,
   listItems,
   resolveCollection,
 } from '../utils/externa/collections'
-import { ExternaHttpError } from '../utils/externa/client'
 import { pingOpenApi } from '../utils/externa/openapi'
 
 async function loadAvailableSlugs(event: Parameters<typeof listCollections>[0]): Promise<string[]> {
@@ -50,7 +50,7 @@ export default defineEventHandler(async (event): Promise<HomePayload> => {
     }
   }
   catch (error) {
-    if (error instanceof ExternaHttpError && error.status === 404) {
+    if (isHttpError(error) && error.statusCode === 404) {
       return {
         kind: 'setup',
         connection: await pingOpenApi(event),
